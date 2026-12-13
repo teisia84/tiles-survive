@@ -66,15 +66,15 @@ function effectSummary(){
  const relevance=(i,t)=>i.id==='b3'&&t==='b'||(i.id==='b1'||i.id==='b2')&&t==='r'||/^고속\s*건설\s*(?:I|II|III|IV|[ⅠⅡⅢⅣ])$/i.test(i.n)&&t==='b';
  const show=i=>!hidden(i)&&(named.has(i.id)||relevance(i,'b')||Object.keys(S.rows).some(k=>k.startsWith(i.id+':')&&(S.rows[k].buildBoost!=null||S.rows[k].researchBoost!=null||S.rows[k].buildCut!=null||S.rows[k].researchCut!=null)));
  return S.items.filter(show).map(i=>{
-   const l=S.levels[i.id], cells=['b','r'].filter(t=>relevance(i,t)||boost(i,t,l)>0||directCut(i,t)>0).map(t=>{
+   const l=levelOf(i.id), cells=['b','r'].filter(t=>relevance(i,t)||boost(i,t,l)>0||directCut(i,t)>0).map(t=>{
       const v=boost(i,t,l), cut=directCut(i,t);
-      return (t==='b'?'건설 ':'연구 ')+(l==null?'레벨 미입력':v==null&&!cut?'미등록':[v>0?'속도 +'+v+'%':null,cut>0?'시간 -'+cut+'%':null].filter(Boolean).join(' / ')||'0%')+((v>0||cut>0)&&(a.mode!=='extra'||!enabledEffect(i,t))?' (별도 적용 안 함)':'');
+      return (t==='b'?'건설 ':'연구 ')+(v==null&&!cut?'미등록':[v>0?'속도 +'+v+'%':null,cut>0?'시간 -'+cut+'%':null].filter(Boolean).join(' / ')||'0%')+((v>0||cut>0)&&(a.mode!=='extra'||!enabledEffect(i,t))?' (별도 적용 안 함)':'');
    });
-   return '<div class="row"><span>'+esc(itemName(i))+' · '+(l==null?'–':'Lv.'+l)+' · '+(cells.join(' / ')||'현재 레벨 효과 미등록')+'</span><button onclick="edit(\''+i.id+'\',true)">효과 등록</button></div>';
+   return '<div class="row"><span>'+esc(itemName(i))+' · '+('Lv.'+l)+' · '+(cells.join(' / ')||'현재 레벨 효과 미등록')+'</span><button onclick="edit(\''+i.id+'\',true)">효과 등록</button></div>';
  }).join('');
-}const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function save(){try{localStorage.setItem('tiles1077v1',JSON.stringify(S))}catch(e){alert('자동 저장 불가: 백업 파일을 저장하세요.')}}function tab(p){fillNotice='';graphNode='';graphScroll=0;page=p;filter='all';visibleLimit=28;render()}function setLevel(id,v){if(v==='')delete S.levels[id];else S.levels[id]=Math.max(0,Math.floor(+v));save();render()}function setting(k,v){S.settings[k]=v;save();render()}function directCut(i,t){const l=S.levels[i.id];return l>0?(S.rows[i.id+':'+l]?.[t==='b'?'buildCut':'researchCut']??0):0}
+}const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function save(){try{localStorage.setItem('tiles1077v1',JSON.stringify(S))}catch(e){alert('자동 저장 불가: 백업 파일을 저장하세요.')}}function tab(p){fillNotice='';graphNode='';graphScroll=0;page=p;filter='all';visibleLimit=28;render()}function levelOf(id){return S.levels[id]??0}function setLevel(id,v){const n=Number(v);if(!Number.isSafeInteger(n)||n<0)return;S.levels[id]=n;save();render()}function setting(k,v){S.settings[k]=v;save();render()}function directCut(i,t){const l=levelOf(i.id);return l>0?(S.rows[i.id+':'+l]?.[t==='b'?'buildCut':'researchCut']??0):0}
 function directTotal(t){const a=S.settings;let d=+a[t+'d']||0;if(a.mode==='extra')for(const i of S.items)if(!hidden(i)&&enabledEffect(i,t))d+=directCut(i,t);return Math.min(100,Math.max(0,d))}
-function speed(t){const a=S.settings;let v=+a[t]||0;if(a.mode==='extra')for(const i of S.items)if(!hidden(i)&&enabledEffect(i,t))v+=boost(i,t,S.levels[i.id])??0;return Math.round(v*1e6)/1e6}function calc(t,sec){let a=S.settings;return sec==null?null:Math.max(0,Math.ceil(sec/(1+Math.max(0,speed(t))/100)*(1-directTotal(t)/100)-60*Math.max(0,+a[t+'m']||0)))}function fmt(s){if(s==null)return '미등록';return `${Math.floor(s/86400)}일 ${Math.floor(s%86400/3600)}시간 ${Math.floor(s%3600/60)}분 ${s%60}초`}function catName(i){return categories.includes(i.cat)?i.cat:'기타'}
+function speed(t){const a=S.settings;let v=+a[t]||0;if(a.mode==='extra')for(const i of S.items)if(!hidden(i)&&enabledEffect(i,t))v+=boost(i,t,levelOf(i.id))??0;return Math.round(v*1e6)/1e6}function calc(t,sec){let a=S.settings;return sec==null?null:Math.max(0,Math.ceil(sec/(1+Math.max(0,speed(t))/100)*(1-directTotal(t)/100)-60*Math.max(0,+a[t+'m']||0)))}function fmt(s){if(s==null)return '미등록';return `${Math.floor(s/86400)}일 ${Math.floor(s%86400/3600)}시간 ${Math.floor(s%3600/60)}분 ${s%60}초`}function catName(i){return categories.includes(i.cat)?i.cat:'기타'}
 function hydrateCatalog(data){
  const aliases={};
  for(const [id,[n,t,max,c]] of Object.entries(game.items||{})){
@@ -141,17 +141,16 @@ function recordBlock(i,l){
  for(const [id,min] of neededFor(i,l,r)){
    if(id===i.id)continue;
    const n=(S.items.find(x=>x.id===id)?itemName(S.items.find(x=>x.id===id)):id);
-   if(S.levels[id]==null)return n+' 레벨 미입력';
-   if(S.levels[id]<min)return n+' Lv.'+min+' 필요';
+   if(levelOf(id)<min)return n+' Lv.'+min+' 필요';
  }
  return '';
 }
 function setRecordedLevel(id,value){
  const i=S.items.find(x=>x.id===id);
  if(!i)return render();
- if(value===''||i.t!=='r'||+value===S.levels[id]){
+ if(i.t!=='r'||+value===levelOf(id)){
    fillNotice='';
-   if(value===''||!recordBlock(i,+value))setLevel(id,value);else render();
+   if(!recordBlock(i,+value))setLevel(id,value);else render();
    return;
  }
  const plan=researchRecordPlan(i,+value);
@@ -161,7 +160,7 @@ function setRecordedLevel(id,value){
  setLevel(id,value);
 }
 function currentLevelOptions(i,l){
- return levelOptions(i.max,l,0,true).replace(/<option value="(\d+)"([^>]*)>(\d+)<\/option>/g,(full,n,attr,txt)=>{
+ return levelOptions(i.max,l??0).replace(/<option value="(\d+)"([^>]*)>(\d+)<\/option>/g,(full,n,attr,txt)=>{
    const plan=i.t==='r'&&+n>0&&+n!==l?researchRecordPlan(i,+n):null;
    const why=plan?.error||(!plan&&recordBlock(i,+n));
    if(!why&&plan?.changes.size)return '<option value="'+n+'"'+attr+'>'+txt+' · 선행 연구 '+plan.changes.size+'개 같이 기록</option>';
@@ -169,20 +168,19 @@ function currentLevelOptions(i,l){
  });
 }
 function info(i){
- const l=S.levels[i.id],marks=[];
- if(l==null)return {status:'미확인',why:'현재 레벨을 선택하세요.',time:null,l,marks};
+ const l=levelOf(i.id),marks=[];
  if(l>=i.max)return {status:'완료',why:'등록된 최대 레벨입니다.',time:null,l,marks};
  if(i.max===1&&game.items?.[i.id]?.[2]===1&&l===0&&i.t==='b'){/* still show first build */}
  const r=rowFor(i.id,l+1);
  for(const [id,min] of neededFor(i,l+1,r)){
-   const n=(S.items.find(x=>x.id===id)?itemName(S.items.find(x=>x.id===id)):id), got=S.levels[id];
-   marks.push({text:n+' Lv.'+min,detail:got==null?'현재 레벨 미입력':'현재 Lv.'+got,state:got==null?'unknown':got<min?'missing':'met'})
+   const n=(S.items.find(x=>x.id===id)?itemName(S.items.find(x=>x.id===id)):id), got=levelOf(id);
+   marks.push({text:n+' Lv.'+min,detail:'현재 Lv.'+got,state:got<min?'missing':'met'})
  }
  for(const label of r?.unresolved||[])marks.push({text:label,detail:'게임에서 추가 확인',state:'unknown'});
  if(r?.extra)marks.push({text:'별도 해금 조건',detail:'게임에서 추가 확인',state:'unknown'});
  const missing=marks.some(m=>m.state==='missing'),unknown=marks.some(m=>m.state==='unknown');
  const tableEligible=r?.reference&&!r.known&&i.t==='r'&&marks.length>0&&!missing&&!unknown;
- const plantBlocked=i.t==='b'&&i.id!=='b0'&&S.levels.b0!=null&&l+1>S.levels.b0;
+ const plantBlocked=i.t==='b'&&i.id!=='b0'&&l+1>levelOf('b0');
  const status=missing||plantBlocked?'불가능':!missing&&!unknown&&(r?.known||tableEligible)?'가능':'미확인';
  const why=!r?'선행 조건 미등록':tableEligible?'공개 자료에 나온 조건 충족 · 게임에서 최종 확인':!marks.length&&!r.known?'선행 조건 미검증':!marks.length&&r.known?'선행 조건 없음':r.reference&&!r.known?'공개 자료의 조건이며 게임에서 최종 확인이 필요합니다.':'';
  return {status,why,time:calc(i.t,r?.sec??null),r,l,marks,tableEligible};
@@ -275,8 +273,8 @@ function researchTree(pool,fast,card){
    paths.push(`<path class="${(S.levels[parent]??0)>=min?'ready':''}" data-from="${parent}" data-to="${id}" d="${route}"></path>`);
   }
   const x=to.a,i=x.i,n=itemName(i), tag=x.status==='가능'?'ok':x.status==='불가능'?'no':x.status==='완료'?'done':'';
-  const title=n+' · '+(x.l==null?'레벨 미입력':'Lv.'+x.l+'/'+i.max)+' · '+x.status;
-  nodes.push(`<button type="button" class="graph-node ${tag} ${filter!=='all'&&filter!==x.status?'muted':''}" style="left:${(to.x/width)*100}%;top:${to.y}px" aria-label="${esc(title)}" onclick="showResearchNode('${id}')">${findGraphIcon(i,n)}<b>${esc(n)}</b><span class="level-tag">${x.l==null?'미입력':x.l+'/'+i.max} · ${x.status}${fast?.i.id===id?' · '+fastLabel(x):''}</span></button>`);
+  const title=n+' · '+('Lv.'+x.l+'/'+i.max)+' · '+x.status;
+  nodes.push(`<button type="button" class="graph-node ${tag} ${filter!=='all'&&filter!==x.status?'muted':''}" style="left:${(to.x/width)*100}%;top:${to.y}px" aria-label="${esc(title)}" onclick="showResearchNode('${id}')">${findGraphIcon(i,n)}<b>${esc(n)}</b><span class="level-tag">${x.l+'/'+i.max} · ${x.status}${fast?.i.id===id?' · '+fastLabel(x):''}</span></button>`);
  }
  return `<section class="graph-page"><h2>${esc(cat)} 연구 트리</h2><p class="graph-note">위에서 아래로 해금됩니다. 아이콘을 누르면 레벨, 다음 조건과 예상 시간이 열려요.</p><div class="graph-legend"><span class="state ok">가능</span><span class="state no">조건 부족</span><span class="state">미확인</span><span class="fast">완료</span></div>
  ${preferred&&other?`<label><input type="checkbox" ${alternateGraph?'checked':''} onchange="setAlternateGraph(this.checked)"> 다른 공개 자료의 배열 보기</label>`:''}
@@ -290,7 +288,7 @@ function buildingOrder(list){
 }
 function renderDecor(){
  $('view').innerHTML='<section><h2>장식물</h2><p><small>보유 장식물과 레벨별 효과를 등록하세요. 발전소 레벨 제한은 적용되지 않습니다. 설정의 ‘기본 가속률 + 선택 효과’에서만 합산됩니다.</small></p><button onclick="add()">장식물 추가</button></section>'+S.items.filter(i=>i.t==='d').map(i=>{
-  const l=S.levels[i.id],desc=['b','r'].map(t=>{const v=boost(i,t,l), d=directCut(i,t);return (t==='b'?'건설':'연구')+': '+(l==null?'레벨 미입력':l===0?'미보유':v==null&&!d?'미등록':[v!=null?'속도 +'+v+'%':null,d?'시간 -'+d+'%':null].filter(Boolean).join(' / '))}).join(' · ');
+  const l=levelOf(i.id),desc=['b','r'].map(t=>{const v=boost(i,t,l), d=directCut(i,t);return (t==='b'?'건설':'연구')+': '+(l===0?'미보유':v==null&&!d?'미등록':[v!=null?'속도 +'+v+'%':null,d?'시간 -'+d+'%':null].filter(Boolean).join(' / '))}).join(' · ');
   return `<article><b>${esc(i.n)}</b><label>현재 Lv. <select onchange="setRecordedLevel('${i.id}',this.value)">${currentLevelOptions(i,l)}</select></label><p>${esc(desc)}</p><button onclick="edit('${i.id}',true)">레벨별 효과 등록</button></article>`;
  }).join('');
 }
@@ -315,15 +313,15 @@ function renderPlanner(){
  const card=(x,inline=false)=>{
   const {i,status,l,r,time,tableEligible}=x;
   const statusClass=status==='가능'?'ok':status==='불가능'?'no':'';
-  return '<article>'+(inline?'':'<b>'+esc(itemName(i))+'</b> <span class="state '+statusClass+'">'+status+(tableEligible?' · 자료 기준':'')+'</span>'+(fast?.i.id===i.id?' <span class="fast">'+fastLabel(x)+'</span>':''))+'<label>현재 Lv. <select class="current-level" onchange="setRecordedLevel('+String.fromCharCode(39)+i.id+String.fromCharCode(39)+',this.value)">'+currentLevelOptions(i,l)+'</select> / '+i.max+'</label><div>다음 레벨: '+(l==null?'미입력':l>=i.max?'—':l+1)+'</div><div>기본: '+fmt(r?.sec)+' / 예상: <b>'+fmt(time)+'</b></div>'+timeSource(x)+prerequisiteHTML(x)+'<div><button onclick="edit('+String.fromCharCode(39)+i.id+String.fromCharCode(39)+')">시간·조건 편집</button></div></article>';
+  return '<article>'+(inline?'':'<b>'+esc(itemName(i))+'</b> <span class="state '+statusClass+'">'+status+(tableEligible?' · 자료 기준':'')+'</span>'+(fast?.i.id===i.id?' <span class="fast">'+fastLabel(x)+'</span>':''))+'<label>현재 Lv. <select class="current-level" onchange="setRecordedLevel('+String.fromCharCode(39)+i.id+String.fromCharCode(39)+',this.value)">'+currentLevelOptions(i,l)+'</select> / '+i.max+'</label><div>다음 레벨: '+(l>=i.max?'—':l+1)+'</div><div>기본: '+fmt(r?.sec)+' / 예상: <b>'+fmt(time)+'</b></div>'+timeSource(x)+prerequisiteHTML(x)+'<div><button onclick="edit('+String.fromCharCode(39)+i.id+String.fromCharCode(39)+')">시간·조건 편집</button></div></article>';
  };
  if(order==='tree'){v.innerHTML=tiles+header+researchTree(categoryPool,fast,card);const sc=$('graphViewport');if(sc)sc.scrollLeft=graphScroll;if(graphNode)showResearchNode(graphNode);return;}
  const cards=arr.slice(0,visibleLimit).map(x=>card(x)).join('');
  v.innerHTML=tiles+header+(cards||'<section>표시할 항목이 없습니다.</section>')+(arr.length>visibleLimit?'<section><button onclick="visibleLimit+=28;render()">더 보기 ('+visibleLimit+' / '+arr.length+')</button></section>':'');
 }
-function levelOptions(max,value,min=0,blank=false){
+function levelOptions(max,value,min=0){
  const upper=Number.isSafeInteger(+max)?Math.max(min,+max):min;
- let out=blank?('<option value=""'+(value==null?' selected':'')+'>미입력</option>'):'';
+ let out='';
  const add=n=>'<option value="'+n+'"'+(n===value?' selected':'')+'>'+n+'</option>';
  for(let n=min;n<=Math.min(upper,500);n++)out+=add(n);
  if(upper>500&&upper!==value)out+=add(upper);
