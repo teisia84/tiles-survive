@@ -3,6 +3,12 @@ const names=["발전소","1번 실험실","2번 실험실","도구 공방","연�
 let page='b',sort='asc',filter='all';
 function normalizeEffects(data){
  for(const i of data.items){if(i.t==='b'&&/^b(?:[0-9]|1[0-4])$/.test(i.id))i.n=names[Number(i.id.slice(1))]}
+ const barracks3=data.items.find(i=>i.t==='b'&&(i.id==='b15'||/^(?:(?:3호|3번|삼호)병영|병영(?:3|3호|3번))$/.test(String(i.n).normalize('NFKC').replace(/\s+/g,''))));
+ if(barracks3)barracks3.n='3호 병영';
+ else if(!data.items.some(i=>i.id==='b15')){
+   const at=data.items.findIndex(i=>i.id==='b6');
+   data.items.splice(at<0?data.items.length:at+1,0,{id:'b15',n:'3호 병영',t:'b',max:30});
+ }
  const ns=['I','II','III','IV'];for(const [j,roman] of ns.entries()){
    const label='고속 건설 '+roman,id='r1077'+(j+1);
    const norm=s=>String(s).normalize('NFKC').replace(/\s+/g,'').toLowerCase();
