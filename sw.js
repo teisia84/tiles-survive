@@ -1,4 +1,4 @@
-const C='tiles-survive-1077-v16';
+const C='tiles-survive-1077-v17';
 const F=['./','./index.html','./catalog.js?v=16','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('tiles-survive-1077-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
